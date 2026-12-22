@@ -35,7 +35,8 @@ For an introductory lab, follow its explicitly assigned stages; the full chain b
 - images/ and images/expected.json are the answer key. Never edit them. If
   a test disagrees with the key, say so and stop.
 - Tests live in tests/ (Python) or src/test (Java). Tests that call a model
-  are marked and are skipped when no API key is set.
+  are marked and are skipped when the model server cannot be reached (local
+  Ollama needs no key; an OpenRouter base URL also needs the key set).
 
 ## Common mistakes
 Things the agent got wrong before and must not repeat. Add to this list as they happen.

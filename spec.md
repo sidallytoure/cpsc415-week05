@@ -21,7 +21,7 @@
 
 ### Tests and eval
 - `tests/test_checker.py`, `tests/test_parse.py`: no model, no key, run in a second.
-- `tests/test_eval.py`: reads every image in `RECEIPT_DIR`, calls the reader once per image, compares with `RECEIPT_DIR/expected.json`. Marked `model`; skipped when the model server cannot be reached.
+- `tests/test_eval.py`: reads every image in `RECEIPT_DIR`, calls the reader once per image, compares with `RECEIPT_DIR/expected.json`. Marked `model`; skipped when the model server is down (Ollama not running, or for an OpenRouter base URL, no key set). This replaces the template rule "skipped when no API key is set", which does not fit a local server that needs no key.
 - **Dependencies:**
   - `pytest`: runs both kinds of test, marks and skips the model tests, and reports each check by name. By hand we would write our own runner and skip logic.
   - `ruff`: the linter the lab asks us to run (`ruff check .`).
