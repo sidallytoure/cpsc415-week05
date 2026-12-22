@@ -43,11 +43,16 @@ Each code step is tests first: write the tests, run them and show them failing (
 
 Shown red before the code, then green.
 
-**The eval, which needs the model server** (`pytest -m model`). It proves how well each model reads the five real images: per receipt, total, item count, merchant, date, and "checker reports no problems", compared with `images/expected.json`. Run on both models; results with tokens in and out per receipt go in `CHECKS.md`. A failure is labelled model misread or spec ambiguity.
+**The eval, which needs the model server** (`pytest -m model`). It proves how well each model reads the five real images: per receipt, total, item count, merchant, date, and "checker reports no problems", compared with `images/expected.json`. Run on both models; results with tokens in and out per receipt go in `CHECKS.md`. Every failed check prints both values (for example `total: model read 13.96, key says 13.66`), and each failure is labelled model misread, spec ambiguity, or key wrong after looking at the image.
 
 **Lint:** `ruff check .` output recorded.
+
+## Questions asked before approval
+**What does the eval compare against, and what if the model is right and `expected.json` is wrong?** It compares with `images/expected.json`, written by the course. If the key is wrong, the eval shows a false FAIL; nobody edits the key (rule and hook). The plan did not say how to tell the difference. **Correction made:** each failed check prints both the model's value and the key's value, and `CHECKS.md` labels every failure after looking at the image: model misread, spec ambiguity, or key wrong.
+
+**Why pytest, and what would we write by hand without it?** A runner that finds tests, assertion messages, marking model tests and skipping them when Ollama is down, and a cached fixture so each image is read once. pytest gives all of that (`-m model` / `-m "not model"`, `pytest.skip`, fixtures) for one dependency already listed in the spec. No change.
 
 ## Subagents and parallel work
 None.
 
-**Approved by:** <your name>, <date>
+**Approved by:** Abdel-Rhamane Sidally Touré, December 22, 2026
