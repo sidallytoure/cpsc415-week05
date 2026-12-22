@@ -13,6 +13,8 @@ Me, for this class: it shows how far a vision model's reading of a receipt can b
 - Money: two numbers "add up" when they are within 1 cent.
 - Discount: a positive number that is subtracted: total = subtotal − discount + tax. No discount is 0.
 - Date: `YYYY-MM-DD`, or null when the receipt does not print the year.
+- Items add up when the sum of quantity × unit price matches the subtotal.
+- The eval compares merchant names ignoring capitalization and punctuation.
 - A report is one line per problem, for example `items add up to 12.66 but subtotal says 13.66 (off by 1.00)`.
 
 ## Not in scope
@@ -26,7 +28,6 @@ Me, for this class: it shows how far a vision model's reading of a receipt can b
 3. A reply that is not JSON is a failed read with an error, not a crash.
 
 ## Open questions
-- Should "items add up to the subtotal" use quantity × unit price, or a line total printed on the receipt?
-- Should the eval count a merchant name as matching if only capitalization or punctuation differs?
+None. Resolved in review: items are checked as quantity × unit price; merchant names match ignoring case and punctuation.
 
-**Approved by:** <your name>, <date>
+**Approved by:** Abdel-Rhamane Sidally Touré, December 22, 2026
