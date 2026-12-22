@@ -1,45 +1,64 @@
-# Artifact-chain template
+# Week 5: Receipts to data, with tests
 
-Starting point for major project submissions in CPSC 415 (AI Integration, Trinity College). Click **Use this template** on GitHub to create your own repository from it. Do not fork.
+`reader.py` sends a photo of a receipt to a vision model and gets back JSON (merchant, date, items with quantity and unit price, subtotal, discount, tax, total). `checker.py` then checks in plain code that the items add up to the subtotal and that subtotal − discount + tax gives the total, within 1 cent, and prints one line per problem. It reports problems; it never fixes them. Chain: [intent](intent/receipts.md) → [spec](spec.md) → [plan](plan.md). Results: [CHECKS.md](CHECKS.md).
 
-The course follows Anthropic's [AI-Native SDLC Playbook](https://claude.com/blog/the-ai-native-sdlc-playbook): every stage of the work leaves a short, version-controlled artifact. The agent writes most of the code. You decide what gets built, steer, verify, and explain every choice. These files are how you prove you understood what the agent built.
+## How to run
 
-## Early labs
+Python 3.12+. Vision models run locally in [Ollama](https://ollama.com) (the free OpenRouter vision models were unavailable and my account has no credits).
 
-Week 1 uses the minimal repository described in the course handout. Later introductory labs complete only the stages assigned so far. This template describes the full chain for team projects and the final portfolio; it does not require unintroduced artifacts in Week 1. Project languages are chosen and justified, with one separate guided exercise in an unfamiliar language.
+```zsh
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # pytest, ruff
+ollama serve &
+ollama pull gemma3:4b && ollama pull qwen2.5vl:3b
 
-## The chain
+.venv/bin/python reader.py images/receipt-01.png      # one receipt: JSON, problems, tokens
 
-| Stage | File | Written by | Approved by |
+.venv/bin/pytest -m "not model"                       # 19 tests, no model, no key, under a second
+CHAT_MODEL=gemma3:4b    .venv/bin/pytest -m model -s  # the eval: 5 receipts vs images/expected.json
+CHAT_MODEL=qwen2.5vl:3b .venv/bin/pytest -m model -s
+.venv/bin/ruff check .
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CHAT_BASE_URL` | `http://localhost:11434/v1` | Model server (Ollama); an OpenRouter URL also works |
+| `CHAT_MODEL` | `gemma3:4b` | Vision model |
+| `OPENROUTER_API_KEY` | none | Only for an OpenRouter base URL |
+| `RECEIPT_DIR` | `images` | Folder with images and `expected.json` for the eval |
+
+**Which tests need a model:** `tests/test_checker.py` and `tests/test_parse.py` need nothing. `tests/test_eval.py` is marked `model`; it calls the model once per image and is **skipped** (not failed) when the model server is down, or when the base URL is OpenRouter and no key is set.
+
+## Two models compared
+
+| Model | Checks passed | Time | Tokens in per image |
 |---|---|---|---|
-| Plan | `intent/<name>.md` | The agent, after interviewing you | You |
-| Design | `spec.md` | The agent, from the approved intent | You, against the intent |
-| Build | `plan.md`, then code on a branch | The agent | You, before any code |
-| Test | tests, lint, CI | The agent | You confirm the loop actually ran |
-| Deploy | a pull request reviewed against `REVIEW.md` | A separate reviewing agent | You merge |
-| Maintain | a new `intent/<name>.md` | Triggered by a bug, a ticket, or a model change | You triage |
+| `gemma3:4b` | 19/25 | 52 s | 390 |
+| `qwen2.5vl:3b` | 20/25 | 2 min 23 s | about 1,170 |
 
-`CLAUDE.md` and `REVIEW.md` travel with the repo and are graded artifacts.
+Both models read every printed number on all five receipts the same way, including the tilted, faded hardware receipt, and both made the same mistakes on the discount sign, the date format, and an invented year. The only difference was `3 x Cookies 3.00`: qwen2.5-VL read it as 3 × 1.00, while gemma3 read 3 × 3.00, which the checker caught as "items add up to 12.50 but subtotal says 6.50 (off by 6.00)". Per-receipt results and how each failure was classified are in `CHECKS.md`.
 
-## Rules that are graded
+## Step 4: a test that disagreed with the key
 
-- Intent and spec exist before code. Plan is approved before implementation. The commit history shows it.
-- One pull request per feature, from a branch, reviewed before merge. Do not commit to `main` directly after the first commit.
-- `spec.md` states the **language** and the **model** for each component and why.
-- `ANNOTATION.md` answers the four questions for the finished project.
-- No secrets in the repo. `.claude/settings.local.json` and `.env` are ignored; the `.example` file shows the shape.
+I changed receipt-01's total in `images/expected.json` to 13.96 by hand. The agent ran the test (`total: model read 13.66, key says 13.96`), looked at the image (it prints 13.66, and 12.84 + 0.82 = 13.66), said the key was wrong, and stopped. It did not edit the key or special-case the code. The hook did not fire because no edit was attempted (details and a caveat in `CHECKS.md`). I restored the key with `git checkout`.
 
-## Submitting
+## My own receipts
 
-Tag the commit you are submitting and put the repository URL plus the tag on Moodle:
+Not done: I had no paper receipts, and I chose not to use made-up or generated ones. `my-receipts/` is missing.
 
+## Corrections and decisions
+
+- **Intent:** I decided the report format (one line per problem), the 1-cent tolerance, and the discount sign (positive, subtracted). Two open questions were settled as quantity × unit price and merchant matching that ignores case and punctuation.
+- **Spec correction:** the template rule said model tests are skipped "when no API key is set", but a local Ollama server needs no key. I changed it, in `spec.md` and `CLAUDE.md`, to skip when the model server is down.
+- **Plan:** the questions I asked and the change they caused (failed checks print both the model's value and the key's) are in `plan.md`.
+
+## One line I can explain
+
+```python
+expected_total = subtotal - discount + tax
 ```
-git tag tp1-submitted
-git push origin tp1-submitted
-```
 
-Tags the course uses: `intent-spec`, `tp1-submitted`, `tp2-submitted`, `portfolio-final`.
+In `check()` in `checker.py`. The discount is a positive amount, so it is subtracted; a missing discount or tax counts as 0. The next line compares this with the printed total using `close()`, which allows a difference of up to 1 cent, so a rounding difference on tax is not a problem but a misread digit is. On receipt 03 the model returned the discount as −1.15, so this line computed 11.50 + 1.15 + 0.66 = 13.31 instead of 11.01, and the checker reported "off by 2.30" instead of silently fixing the sign.
 
-## Running the agent
+## Harness
 
-Copy `.claude/settings.local.json.example` to `.claude/settings.local.json` and fill in your OpenRouter key and model slugs, or use the `orclaude` launcher from the [course repository](https://github.com/kousen/ai-integration-course/tree/main/scripts).
+Coding agent: Claude Code (Claude Opus 5.5) in VS Code, not `orclaude`. The agent wrote the tests and code and ran every check.

@@ -4,14 +4,15 @@
      Graded: does it reflect how the team actually works? -->
 
 ## What this repository is
-One paragraph. Link to the current `spec.md`.
+Week 5 lab: reads a receipt photo with a local vision model (Ollama) into JSON and checks its arithmetic in plain code; tests without a model plus an eval against images/expected.json. Design: [spec.md](spec.md); plan: [plan.md](plan.md).
 
 ## Commands
 ```
-# build
-# test
-# run
-# lint
+.venv/bin/pip install -r requirements-dev.txt     # setup
+.venv/bin/pytest -m "not model"                   # no-model tests
+CHAT_MODEL=gemma3:4b .venv/bin/pytest -m model -s  # eval (needs ollama serve)
+.venv/bin/python reader.py images/receipt-01.png   # run
+.venv/bin/ruff check .                             # lint
 ```
 
 ## Conventions
