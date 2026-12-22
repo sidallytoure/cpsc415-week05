@@ -64,7 +64,8 @@ def parse_reply(text):
 
 def read_receipt(path):
     """Send one image to the vision model. Returns (receipt, usage)."""
-    image = base64.b64encode(open(path, "rb").read()).decode()
+    with open(path, "rb") as f:
+        image = base64.b64encode(f.read()).decode()
     body = {
         "model": MODEL,
         "max_tokens": 1500,
